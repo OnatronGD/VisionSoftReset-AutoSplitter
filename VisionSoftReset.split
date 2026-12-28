@@ -1,0 +1,270 @@
+enum ID : i32
+{
+	NONE,
+	CHARGE_SHOT,
+	CHARGE_MAGNET,
+	ALTERED_SHOT,
+	ROOM_RESTART,
+	CHARGE_GRIP,
+	WALL_RUN,
+	SPIN_DODGE,
+	SPIN_DOUBLE,
+	SPIN_DODGE_JUMP,
+	CHAMBER_FOCUS,
+	HEAT_RESIST,
+	MENTAL_RECOVERY,
+	ENERGY_CLAW,
+	STRIP_SUIT,
+	NO_OBJECTIONS,
+	REVEAL_DECRYPTOR,
+	SPEED_BOOST,
+	SPEED_BOOST_EARLIER,
+	CLAW_BREAKS_CHARGE_SHOT,
+	SPEED_BOOST_BREAKS_CLAW,
+	SHOW_IMPORTANT,
+	VIRUS,
+	VIRUS_WIPE,
+	DOUBLE_SHOT,
+	SPLIT_SHOT,
+	NATIVE_VISION,
+	INTERMEDIATE_FLASHBACK,
+	INTUITION,
+	MULTI_GRENADE,
+	GLIDE,
+	ENERGY_GRENADE_GROWTH,
+	CONCENTRATION,
+	PIERCING_SHOT,
+	BURST_CHARGE_SHOT,
+	RESISTANCE,
+	FOCUS_ENERGY,
+	HARMFUL_AURA,
+	DEFENSE,
+	DEADLY_DPS,
+	GRENADE_FLASHBACK,
+	LAST_ID
+}
+
+enum Orb : i32
+{
+	ORB0,
+	ORB1,
+	ORB2,
+	ORB3,
+	TOTAL_ORBS
+}
+
+image "Assembly-CSharp" {
+    class HUD {
+        static HUD instance from "_instance";
+        BossHealthBar bossHealthBar from "_bossHealthBar";
+    }
+
+    class BossHealthBar {
+        i32 health from "health";
+    }
+
+    class Vars {
+        static f32 playTime from "playTime";
+        static List<ID> decryptors from "decryptors";
+        static NodeData currentNodeData from "currentNodeData";
+    }
+
+    class NodeData {
+        List<Orb> orbs from "orbs";
+    }
+}
+
+settings {
+    "Split on Boss Defeat" => splitBoss: true,
+    /// Prevents splitting again if an ability or orb is lost and re-acquired in the same run.
+    "Only Split Each Item Once Per Run" => onlySplitOncePerRun: true,
+
+    "Orbs" {
+        "Orb 0" => orb0: false,
+        "Orb 1" => orb1: false,
+        "Orb 2" => orb2: false,
+        "Orb 3" => orb3: false,
+    },
+
+    "Abilities (Decryptors)" {
+        "Charge Shot" => chargeShot: false,
+        "Charge Magnet" => chargeMagnet: false,
+        "Altered Shot" => alteredShot: false,
+        "Soft Reset (Room Restart)" => roomRestart: false,
+        "Charge Grip" => chargeGrip: false,
+        "Wall Run" => wallRun: false,
+        "Spin Dodge" => spinDodge: false,
+        "Spin Double" => spinDouble: false,
+        "Twister Jump (Spin Dodge Jump)" => spinDodgeJump: false,
+        "Chamber Focus" => chamberFocus: false,
+        "Heat Resist" => heatResist: false,
+        "Mental Recovery" => mentalRecovery: false,
+        "Energy Claw" => energyClaw: false,
+        "Strip Suit" => stripSuit: false,
+        "Shell Escape (No Objections)" => noObjections: false,
+        "Reveal Decryptors" => revealDecryptor: false,
+        "Speed Boost" => speedBoost: false,
+        "Engine Tune (Speed Boost Earlier)" => speedBoostEarlier: false,
+        "Vile Claw (Claw Breaks Charge Shot)" => clawBreaksChargeShot: false,
+        "Piercing Speed (Speed Boost Breaks Claw)" => speedBoostBreaksClaw: false,
+        "Golden View (Show Important)" => showImportant: false,
+        "Virus" => virus: false,
+        "Virus Wipe" => virusWipe: false,
+        "Double Shot" => doubleShot: false,
+        "Split Shot" => splitShot: false,
+        "Native Vision" => nativeVision: false,
+        "Intermediate Flashback" => intermediateFlashback: false,
+        "Intuition" => intuition: false,
+        "Multi Grenade" => multiGrenade: false,
+        "Glide" => glide: false,
+        "Energy Grenade Growth" => energyGrenadeGrowth: false,
+        "Concentration" => concentration: false,
+        "Piercing Shot" => piercingShot: false,
+        "Burst Charge Shot" => burstChargeShot: false,
+        "Resistance" => resistance: false,
+        "Focus Energy" => focusEnergy: false,
+        "Harmful Aura" => harmfulAura: false,
+        "Defense" => defense: false,
+        "Deadly DPS" => deadlyDps: false,
+        "Grenade Flashback" => grenadeFlashback: false,
+    }
+}
+
+state Unity ["Vision Soft Reset.exe"] {
+    activeScene = unity.scenes.active();
+    bossHealth: i32 = HUD.instance?.bossHealthBar?.health else -999999;
+    playTime: f32 = Vars.playTime else 0.0;
+    decryptors: [ID] = Vars.decryptors else [];
+    orbs: [Orb] = Vars.currentNodeData?.orbs else [];
+}
+
+let splitDecryptors = Set.new<ID>();
+let splitOrbs = Set.new<Orb>();
+
+onStart {
+    splitDecryptors.clear();
+    splitOrbs.clear();
+}
+
+onReset {
+    splitDecryptors.clear();
+    splitOrbs.clear();
+}
+
+fn isOrbEnabled(orb) {
+    return match orb {
+        Orb.ORB0 => settings.orb0,
+        Orb.ORB1 => settings.orb1,
+        Orb.ORB2 => settings.orb2,
+        Orb.ORB3 => settings.orb3,
+        _ => false,
+    };
+}
+
+fn isDecryptorEnabled(id) {
+    return match id {
+        ID.CHARGE_SHOT => settings.chargeShot,
+        ID.CHARGE_MAGNET => settings.chargeMagnet,
+        ID.ALTERED_SHOT => settings.alteredShot,
+        ID.ROOM_RESTART => settings.roomRestart,
+        ID.CHARGE_GRIP => settings.chargeGrip,
+        ID.WALL_RUN => settings.wallRun,
+        ID.SPIN_DODGE => settings.spinDodge,
+        ID.SPIN_DOUBLE => settings.spinDouble,
+        ID.SPIN_DODGE_JUMP => settings.spinDodgeJump,
+        ID.CHAMBER_FOCUS => settings.chamberFocus,
+        ID.HEAT_RESIST => settings.heatResist,
+        ID.MENTAL_RECOVERY => settings.mentalRecovery,
+        ID.ENERGY_CLAW => settings.energyClaw,
+        ID.STRIP_SUIT => settings.stripSuit,
+        ID.NO_OBJECTIONS => settings.noObjections,
+        ID.REVEAL_DECRYPTOR => settings.revealDecryptor,
+        ID.SPEED_BOOST => settings.speedBoost,
+        ID.SPEED_BOOST_EARLIER => settings.speedBoostEarlier,
+        ID.CLAW_BREAKS_CHARGE_SHOT => settings.clawBreaksChargeShot,
+        ID.SPEED_BOOST_BREAKS_CLAW => settings.speedBoostBreaksClaw,
+        ID.SHOW_IMPORTANT => settings.showImportant,
+        ID.VIRUS => settings.virus,
+        ID.VIRUS_WIPE => settings.virusWipe,
+        ID.DOUBLE_SHOT => settings.doubleShot,
+        ID.SPLIT_SHOT => settings.splitShot,
+        ID.NATIVE_VISION => settings.nativeVision,
+        ID.INTERMEDIATE_FLASHBACK => settings.intermediateFlashback,
+        ID.INTUITION => settings.intuition,
+        ID.MULTI_GRENADE => settings.multiGrenade,
+        ID.GLIDE => settings.glide,
+        ID.ENERGY_GRENADE_GROWTH => settings.energyGrenadeGrowth,
+        ID.CONCENTRATION => settings.concentration,
+        ID.PIERCING_SHOT => settings.piercingShot,
+        ID.BURST_CHARGE_SHOT => settings.burstChargeShot,
+        ID.RESISTANCE => settings.resistance,
+        ID.FOCUS_ENERGY => settings.focusEnergy,
+        ID.HARMFUL_AURA => settings.harmfulAura,
+        ID.DEFENSE => settings.defense,
+        ID.DEADLY_DPS => settings.deadlyDps,
+        ID.GRENADE_FLASHBACK => settings.grenadeFlashback,
+        _ => false,
+    };
+}
+
+whileAttached {
+    if old.activeScene.name != current.activeScene.name {
+        print(current.activeScene.name);
+    }
+
+    if current.bossHealth != -999999 && old.bossHealth != current.bossHealth {
+        print(current.bossHealth);
+    }
+}
+
+gameTime {
+    return Duration.fromSeconds(current.playTime);
+}
+
+start {
+    if current.playTime > 0.0
+        && current.playTime > old.playTime
+        && current.activeScene.name != "title_scene" {
+        print("Start");
+        return true;
+    }
+}
+
+split {
+    if settings.splitBoss
+        && current.bossHealth != -999999
+        && old.bossHealth >= 0
+        && current.bossHealth < 0 {
+        print(current.bossHealth);
+        return true;
+    }
+
+    if old.activeScene.name != "title_scene" && current.activeScene.name != "title_scene" {
+        for id in current.decryptors {
+            if !old.decryptors.contains(id)
+                && isDecryptorEnabled(id)
+                && (!settings.onlySplitOncePerRun || !splitDecryptors.contains(id)) {
+                splitDecryptors.insert(id);
+                print(id);
+                return true;
+            }
+        }
+
+        for orb in current.orbs {
+            if !old.orbs.contains(orb)
+                && isOrbEnabled(orb)
+                && (!settings.onlySplitOncePerRun || !splitOrbs.contains(orb)) {
+                splitOrbs.insert(orb);
+                print(orb);
+                return true;
+            }
+        }
+    }
+}
+
+reset {
+    if old.activeScene.name != current.activeScene.name && current.activeScene.name == "title_scene" {
+        print("Reset");
+        return true;
+    }
+}
