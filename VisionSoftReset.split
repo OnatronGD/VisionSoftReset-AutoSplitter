@@ -77,6 +77,11 @@ image "Assembly-CSharp" {
         static TextBox instance from "_instance";
         State _state from "_state";
     }
+    
+    class Player {
+		static Player instance from "_instance";
+		bool _receivePlayerInput from "_receivePlayerInput";
+    }
 }
 
 settings {
@@ -152,6 +157,7 @@ state Unity ["Vision Soft Reset.exe"] {
     decryptors: [ID] = Vars.decryptors else [];
     orbs: [Orb] = Vars.currentNodeData?.orbs else [];
     textBoxState: State = TextBox.instance?._state else State.CLOSED;
+    playerInputEnabled: bool = Player.instance?._receivePlayerInput else true;
 }
 
 let splitDecryptors = Set.new<ID>();
@@ -242,11 +248,11 @@ whileAttached {
 }
 
 isLoading {
-    return current.textBoxState != State.CLOSED;
+    return !current.playerInputEnabled && current.textBoxState != State.CLOSED;
 }
 
 gameTime {
-    if current.textBoxState != State.CLOSED && current.playTime > old.playTime {
+    if !current.playerInputEnabled && current.textBoxState != State.CLOSED && current.playTime > old.playTime {
         pausedPlayTime = pausedPlayTime + (current.playTime - old.playTime);
     }
 
