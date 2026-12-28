@@ -75,6 +75,8 @@ image "Assembly-CSharp" {
 }
 
 settings {
+    "Auto Start" => autoStart: true,
+    "Auto Reset on Title Screen" => autoReset: true,
     "Split on Boss Defeat" => splitBoss: true,
     /// Prevents splitting again if an ability or orb is lost and re-acquired in the same run.
     "Only Split Each Item Once Per Run" => onlySplitOncePerRun: true,
@@ -222,7 +224,8 @@ gameTime {
 }
 
 start {
-    if current.playTime > 0.0
+    if settings.autoStart
+        && current.playTime > 0.0
         && current.playTime > old.playTime
         && current.activeScene.name != "title_scene" {
         print("Start");
@@ -263,7 +266,9 @@ split {
 }
 
 reset {
-    if old.activeScene.name != current.activeScene.name && current.activeScene.name == "title_scene" {
+    if settings.autoReset
+        && old.activeScene.name != current.activeScene.name
+        && current.activeScene.name == "title_scene" {
         print("Reset");
         return true;
     }

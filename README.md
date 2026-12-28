@@ -16,6 +16,8 @@ A [LiveSplit](https://livesplit.org/) Auto Splitting Runtime (ASR) autosplitter 
 
 After loading the autosplitter in LiveSplit, open **Auto Splitter Settings** to configure:
 
+- **Auto Start** *(default: `true`)* — Automatically starts the timer when in-game time (`Vars.playTime`) begins advancing outside of `title_scene`.
+- **Auto Reset on Title Screen** *(default: `true`)* — Automatically resets the timer when returning to `title_scene`.
 - **Split on Boss Defeat** *(default: `true`)* — Splits when `HUD.instance.bossHealthBar.health` drops from `>= 0` to `< 0`.
 - **Only Split Each Item Once Per Run** *(default: `true`)* — Prevents re-splitting if an ability or orb is lost and re-acquired during the same run.
 - **Orbs** *(default: `false`)* — Toggle splits for `Orb 0`, `Orb 1`, `Orb 2`, and `Orb 3`.
