@@ -53,6 +53,14 @@ enum Orb : i32
 	TOTAL_ORBS
 }
 
+enum CreditsState : i32
+{
+	NONE = -1,
+	SCROLL = 0,
+	STATS = 1,
+	FADE_OUT = 2,
+}
+
 image "Assembly-CSharp" {
     class HUD {
         static HUD instance from "_instance";
@@ -72,12 +80,24 @@ image "Assembly-CSharp" {
     class NodeData {
         List<Orb> orbs from "orbs";
     }
+
+    class Credits {
+        CreditsState state from ["state", "<state>k__BackingField"];
+        Text statsTimeText from "statsTimeText";
+    }
+}
+
+image "UnityEngine.UI" {
+    class Text {
+        String Text from "m_Text";
+    }
 }
 
 settings {
     "Auto Start" => autoStart: true,
     "Auto Reset on Title Screen" => autoReset: true,
     "Split on Boss Defeat" => splitBoss: true,
+    "Split on Credits Stats" => splitCredits: true,
     /// Prevents splitting again if an ability or orb is lost and re-acquired in the same run.
     "Only Split Each Item Once Per Run" => onlySplitOncePerRun: true,
 
@@ -138,19 +158,53 @@ state Unity ["Vision Soft Reset.exe"] {
     playTime: f32 = Vars.playTime else 0.0;
     decryptors: [ID] = Vars.decryptors else [];
     orbs: [Orb] = Vars.currentNodeData?.orbs else [];
+
+    creditsState: CreditsState = match unity.scenes.active() {
+        Ok(scene) => match scene.find("Canvas/Credits") {
+            Ok(obj) => match obj.component<Credits>() {
+                Ok(comp) => match comp.snapshot() {
+                    Ok(credits) => credits.state,
+                    Err(_) => CreditsState.NONE,
+                },
+                Err(_) => CreditsState.NONE,
+            },
+            Err(_) => CreditsState.NONE,
+        },
+        Err(_) => CreditsState.NONE,
+    };
+
+    creditsTimeText: String = match unity.scenes.active() {
+        Ok(scene) => match scene.find("Canvas/Credits") {
+            Ok(obj) => match obj.component<Credits>() {
+                Ok(comp) => match comp.snapshot() {
+                    Ok(credits) => credits.statsTimeText.Text,
+                    Err(_) => "",
+                },
+                Err(_) => "",
+            },
+            Err(_) => "",
+        },
+        Err(_) => "",
+    };
 }
 
 let splitDecryptors = Set.new<ID>();
 let splitOrbs = Set.new<Orb>();
+let hasLockedEndTime = false;
+let lockedEndTime = 0.0;
 
 onStart {
     splitDecryptors.clear();
     splitOrbs.clear();
+    hasLockedEndTime = false;
+    lockedEndTime = 0.0;
 }
 
 onReset {
     splitDecryptors.clear();
     splitOrbs.clear();
+    hasLockedEndTime = false;
+    lockedEndTime = 0.0;
 }
 
 fn isOrbEnabled(orb) {
@@ -217,9 +271,21 @@ whileAttached {
     if current.bossHealth != -999999 && old.bossHealth != current.bossHealth {
         print(current.bossHealth);
     }
+
+    if old.creditsState != current.creditsState {
+        print(current.creditsState);
+        print(current.creditsTimeText);
+    }
+}
+
+isLoading {
+    return true;
 }
 
 gameTime {
+    if hasLockedEndTime {
+        return Duration.fromSeconds(lockedEndTime);
+    }
     return Duration.fromSeconds(current.playTime);
 }
 
@@ -239,6 +305,15 @@ split {
         && old.bossHealth >= 0
         && current.bossHealth < 0 {
         print(current.bossHealth);
+        return true;
+    }
+
+    if settings.splitCredits
+        && old.creditsState == CreditsState.SCROLL
+        && current.creditsState == CreditsState.STATS {
+        lockedEndTime = current.playTime;
+        hasLockedEndTime = true;
+        print(current.creditsTimeText);
         return true;
     }
 
