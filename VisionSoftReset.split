@@ -61,6 +61,8 @@ image "Assembly-CSharp" {
 
     class BossHealthBar {
         i32 health from "health";
+        f32 _phaseValue from "_phaseValue";
+        bool _phaseActivated from "_phaseActivated";
     }
 
     class Vars {
@@ -153,6 +155,8 @@ enum State : i32
 state Unity ["Vision Soft Reset.exe"] {
     activeScene = unity.scenes.active();
     bossHealth: i32 = HUD.instance?.bossHealthBar?.health else -999999;
+    bossPhase: f32 = HUD.instance?.bossHealthBar?._phaseValue else 0;
+    bossPhaseEnabled: bool = HUD.instance?.bossHealthBar?._phaseActivated else false;
     playTime: f32 = Vars.playTime else 0.0;
     decryptors: [ID] = Vars.decryptors else [];
     orbs: [Orb] = Vars.currentNodeData?.orbs else [];
@@ -276,7 +280,7 @@ start {
 split {
     if settings.splitBoss
         && current.bossHealth != -999999
-        && old.bossHealth >= 0
+        && ((old.bossHealth >= 0 && (!current.bossPhaseEnabled || current.bossPhase <= 0)) || (old.bossPhase > 0 && current.bossPhase <= 0))
         && current.bossHealth < 0 {
         print(current.bossHealth);
         return true;
