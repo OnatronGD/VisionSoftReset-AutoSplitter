@@ -280,8 +280,8 @@ start {
 split {
     if settings.splitBoss
         && current.bossHealth != -999999
-        && ((old.bossHealth >= 0 && (!current.bossPhaseEnabled || current.bossPhase <= 0)) || (old.bossPhase > 0 && current.bossPhase <= 0))
-        && current.bossHealth < 0 {
+        && ((old.bossHealth > 0 && (!current.bossPhaseEnabled || current.bossPhase <= 0)) || (old.bossPhase > 0 && current.bossPhase <= 0))
+        && current.bossHealth <= 0 {
         print(current.bossHealth);
         return true;
     }
